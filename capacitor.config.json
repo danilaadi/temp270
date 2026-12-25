@@ -1,0 +1,11 @@
+{
+  "appId": "com.daddymusic.pss270",
+  "appName": "PSS-270",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

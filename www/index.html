@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#322438">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PSS-270</title>
+<style>
+  /* culori preluate exact din aplicatia Windows (Theme, Controls.cs) */
+  :root{ --bg:#322438; --body:#241a2e; --panel:#18121e; --field:#08060b;
+         --teal:#18b8a3; --cool:#26e4c8; --tealdark:#0a6462; --track:#604c68;
+         --led:#ff2c22; --ledbg:#1e0509; --gold:#f0b23c; --accent:#f02e5c; --wine:#681830;
+         --key:#fff7e8; --keydn:#9fe6df; --black:#140e18; --txt:#fff7e8; --dim:#ded3d8; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--txt);
+             font-family:-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  #app{ display:flex; flex-direction:column; height:100%; }
+  header{ background:linear-gradient(#3a2a44,#271c33); padding:5px 12px 7px; display:flex; align-items:center; gap:12px;
+          position:relative; border-bottom:2.4px solid var(--accent); box-shadow:0 3.4px 0 -1px rgba(255,247,232,.45); }
+  .logo{ position:relative; }
+  .logotext{ font-family:"Arial Black",Impact,sans-serif; font-style:italic; font-weight:900; font-size:30px;
+             color:var(--txt); letter-spacing:1px; line-height:.95; display:inline-block; position:relative; }
+  .logotext::after{ content:""; position:absolute; left:-1px; right:-1px; top:2px; bottom:3px;
+             background:repeating-linear-gradient(to bottom, #000 0 1.4px, transparent 1.4px 3.9px); pointer-events:none; }
+  .subtitle{ font-family:"Trebuchet MS",sans-serif; font-style:italic; font-weight:bold; font-size:9.5px;
+             color:var(--cool); letter-spacing:2.5px; margin-top:2px; }
+  .byline{ font-family:"Trebuchet MS",sans-serif; font-style:italic; color:var(--gold); font-size:12px; margin-top:1px; }
+  .slashes{ width:30px; align-self:stretch; margin:6px 0;
+            background:repeating-linear-gradient(118deg, var(--accent) 0 2.4px, transparent 2.4px 7px); }
+  .led{ margin-left:auto; background:var(--ledbg); border:2px solid #44101a; border-radius:5px; padding:3px 12px 4px;
+        min-width:150px; text-align:right; box-shadow:inset 0 0 12px #000, 0 0 0 1px #000; }
+  .led .num{ position:relative; font-family:"DS-Digital",Consolas,monospace; color:var(--led); font-size:26px; font-weight:700;
+             line-height:1; text-shadow:0 0 7px rgba(255,44,34,.85); display:inline-block; min-width:38px; }
+  .led .num .ghost{ position:absolute; right:0; top:0; color:rgba(255,44,34,.13); text-shadow:none; }
+  .led .nm{ color:#ff6a5e; font-size:10px; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  .controls{ display:flex; flex-wrap:wrap; gap:6px; padding:7px 10px; background:var(--body); align-items:center; border-bottom:1px solid #120c18; }
+  button.ctl{ background:linear-gradient(#2d2238,#191221); color:var(--txt); border:1px solid var(--track); border-radius:7px;
+              padding:8px 11px; font-size:13px; font-weight:600; min-height:40px; }
+  button.ctl:active{ background:var(--tealdark); }
+  button.ctl.on{ background:linear-gradient(var(--cool),var(--teal)); color:#042420; border-color:var(--cool); box-shadow:0 0 8px rgba(38,228,200,.4); }
+  .grp{ display:flex; align-items:center; gap:4px; background:#15101d; padding:3px; border-radius:8px; border:1px solid #2a2034; }
+  .grp span{ font-size:11px; opacity:.85; padding:0 4px; color:var(--dim); }
+  input[type=range]{ width:110px; accent-color:var(--cool); }
+
+  #picker{ background:var(--panel); max-height:40%; overflow-y:auto; display:none; border-bottom:2px solid var(--accent); }
+  #picker.open{ display:block; }
+  .vrow{ display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid #0d0912; font-size:14px; }
+  .vrow:active{ background:var(--tealdark); }
+  .vrow.sel{ background:var(--tealdark); color:#eafffb; }
+  .vrow .vn{ color:var(--led); font-family:Consolas,monospace; width:30px; }
+
+  .kbwrap{ flex:1; position:relative; overflow:hidden; background:#0c0812; touch-action:none; }
+  #kb{ position:absolute; inset:0; display:flex; touch-action:none; }
+  .wk{ flex:1; background:linear-gradient(#fff,var(--key)); border:1px solid #b7a98f; border-radius:0 0 6px 6px; position:relative; }
+  .wk.dn{ background:linear-gradient(#bdeee8,var(--keydn)); }
+  .wk .lbl{ position:absolute; bottom:4px; left:0; right:0; text-align:center; font-size:10px; color:#9a8e74; pointer-events:none; }
+  .bk{ position:absolute; top:0; width:7%; height:62%; background:linear-gradient(#3a3340,var(--black)); border:1px solid #000; border-radius:0 0 4px 4px; z-index:3; }
+  .bk.dn{ background:linear-gradient(#2a6f68,var(--tealdark)); }
+  .wk.chordzone{ background:linear-gradient(#efe9ff,#d7d0f2); }
+  .wk.chordzone.dn{ background:linear-gradient(#bdeee8,var(--keydn)); }
+  .bk.chordzone{ background:linear-gradient(#4a3f6a,#241d3e); }
+  .bk.chordzone.dn{ background:linear-gradient(#2a6f68,var(--tealdark)); }
+  #rname{ min-width:86px; text-align:center; font-weight:700; color:var(--cool); font-size:13px; }
+  #tval{ font-size:11px; min-width:26px; display:inline-block; color:var(--dim); }
+  #revAmt, #dlyAmt{ width:72px; }
+  #acvol, #drvol{ width:62px; }
+  #trval{ font-size:12px; min-width:24px; display:inline-block; text-align:center; font-family:Consolas,monospace; color:var(--cool); font-weight:700; }
+  #chordName{ margin-left:auto; color:var(--led); font-weight:700; font-family:Consolas,monospace; min-width:54px; text-align:right; text-shadow:0 0 6px rgba(255,44,34,.6); }
+
+  #start{ position:fixed; inset:0; background:rgba(16,10,22,.93); display:flex; flex-direction:column;
+          align-items:center; justify-content:center; gap:16px; z-index:50; }
+  #start h1{ color:var(--cool); margin:0; font-size:34px; letter-spacing:2px; font-family:"Arial Black",Impact,sans-serif; font-style:italic; }
+  #start p{ opacity:.7; margin:0; font-size:13px; }
+  #start button{ background:linear-gradient(var(--cool),var(--teal)); color:#042420; border:none; border-radius:12px; padding:16px 34px; font-size:18px; font-weight:800; box-shadow:0 0 16px rgba(38,228,200,.5); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">
+      <div class="logotext">PSS-270</div>
+      <div class="subtitle">FM DIGITAL SYNTHESIZER</div>
+      <div class="byline">by Daddy Music</div>
+    </div>
+    <div class="slashes"></div>
+    <div class="led" id="led" role="button">
+      <div class="num"><span class="ghost">88</span><span id="ledNum">00</span></div>
+      <div class="nm" id="ledName">Piano 1</div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <button class="ctl" id="prev">◀</button>
+    <button class="ctl" id="next">▶</button>
+    <button class="ctl" id="list">Voci</button>
+    <div class="grp"><span>Oct</span>
+      <button class="ctl" id="octdn">−</button><button class="ctl" id="octup">+</button>
+    </div>
+    <div class="grp"><span>Transp</span>
+      <button class="ctl" id="trdn">−</button><span id="trval">0</span><button class="ctl" id="trup">+</button>
+    </div>
+    <button class="ctl on" id="sym">Symphonic</button>
+    <button class="ctl" id="sus">Sustain</button>
+    <button class="ctl" id="midi">MIDI</button>
+    <div class="grp"><button class="ctl" id="rev">Reverb</button><input type="range" id="revAmt" min="0" max="100" value="33"></div>
+    <div class="grp"><button class="ctl" id="dly">Delay</button><input type="range" id="dlyAmt" min="0" max="100" value="30"></div>
+    <div class="grp"><span>Vol</span><input type="range" id="vol" min="0" max="100" value="70"></div>
+  </div>
+
+  <div class="controls">
+    <button class="ctl" id="play">▶ Ritm</button>
+    <button class="ctl" id="rprev">◀</button>
+    <span id="rname">8 Beat</span>
+    <button class="ctl" id="rnext">▶</button>
+    <button class="ctl" id="fill">Fill</button>
+    <button class="ctl" id="acomp">Acomp</button>
+    <button class="ctl" id="mode">Single</button>
+    <div class="grp"><span>Tempo</span><input type="range" id="tempo" min="40" max="240" value="120"><span id="tval">120</span></div>
+    <div class="grp"><span>Ac</span><input type="range" id="acvol" min="0" max="100" value="70"></div>
+    <div class="grp"><span>Tobe</span><input type="range" id="drvol" min="0" max="100" value="70"></div>
+    <span id="chordName"></span>
+  </div>
+
+  <div id="picker"></div>
+
+  <div class="kbwrap"><div id="kb"></div></div>
+</div>
+
+<div id="start">
+  <h1>PSS-270</h1>
+  <p>Emulator Yamaha PSS-270 · atinge ca să pornești sunetul</p>
+  <button id="go">▶ Pornește</button>
+</div>
+
+<script>
+// ====== datele vocilor (din Factory.cs + Bank.cs RomRegs) ======
+const ROM_REGS = ["13019900F2C42123","71611E17D0780017","13411A0DD8F72313","11610E078D647027","32211E06E1760128",
+"31221605E0710018","21611D0782811107","33212D13B0700007","61611B0664651017","41610B1885F08107",
+"33018311EAEF1004","17C12407F8F82212","61500C05D2F54042","01015503E4900302","41418903F1E4C013"];
+const ROM_NAMES = ["Pian","Vioara","Chitara","Flaut","Clarinet","Oboi","Trompeta","Orga","Corn",
+"Synth","Clavecin","Vibrafon","Bas synth","Bas acustic","Chitara electrica"];
+const FACTORY = [
+"Piano 1|03012500F2C41123|-1|0|0","Piano 2|03011E00F2C41123|-1|0|0","Honky-Tonk Piano|13011800F2A41123|200|51|0",
+"Electric Piano 1|01816A04FFF30123|-1|0|0","Electric Piano 2|01816007FFF30123|-1|0|0","Harpsichord 1|13011000FFAA0023|-1|0|0",
+"Harpsichord 2|13014300FFAA0023|-1|0|0","Harpsichord 3|13014300FFAA0016|-1|0|0","Honky-Tonk Clavi|23210A00E0A311F6|8|51|0",
+"Glass Celesta|B7A1900081F41013|-1|0|0","Reed Organ|23212C14A2720007|-1|0|0","Pipe Organ 1|20213F00F0600006|11|0|12",
+"Pipe Organ 2|23212D14A2720006|-1|0|0","Electronic Organ 1|2121694780800008|-1|0|0","Electronic Organ 2|23212D14A2720008|14|51|0",
+"Jazz Organ|33211445FFF1661A|-1|0|0","Accordion|2321551790600308|16|51|0","Vibraphone|17812407FAFA2212|-1|0|0",
+"Marimba 1|00020047FDF61FAA|-1|0|0","Marimba 2|00020047FDF61FAA|-1|0|0|5","Trumpet|21211C0792811007|-1|0|0",
+"Mute Trumpet|21211C4677812107|-1|0|0","Trombone|3020590742811007|-1|0|0","Soft Trombone|3020590644811007|-1|0|0",
+"Horn|31215D0732611007|-1|0|0","Alpenhorn|3121620032511006|-1|0|0","Tuba|3020570742621007|-1|0|0",
+"Brass Ensemble 1|21211C0742511007|208|51|0","Brass Ensemble 2|21211C0792811007|206|51|0","Brass Ensemble 3|3020570742621007|206|51|0",
+"Flute|11010E07A8647020|-1|0|0","Panflute|0621A007EE8FD808|-1|0|0","Piccolo|042430476F8F1908|-1|0|0",
+"Clarinet|12015E06E0760020|-1|0|0","Bass Clarinet|31205D0690800008|-1|0|0","Oboe|11021605E0710010|-1|0|0",
+"Bassoon|30211605E0700107|-1|0|0","Saxophone|30215907C0800008|-1|0|0","Bagpipe|20A10403F0300008|-1|0|0",
+"Woodwinds|30211605E0700107|205|51|0","Violin 1|11011E07D0780010|-1|0|0","Violin 2|21211A07A0500008|-1|0|0",
+"Cello|20211D07A0500008|-1|0|0","Strings|20211D07A0300008|201|51|0","Electric Bass|00001543F1E42112|-1|0|0",
+"Slap Bass|10000605E9F44157|-1|0|0","Wood Bass|00005503C9950302|-1|0|0","Synth Bass|C0001005C2F52042|-1|0|0",
+"Banjo|13011507F9F62024|-1|0|0","Mandolin|13011805F9F60023|-1|0|0","Classic Guitar|10010507FB996122|-1|0|0",
+"Jazz Guitar|13812500FF991113|-1|0|0","Folk Guitar|13014300FDFF5123|-1|0|0","Hawaiian Guitar|53815907F0FD0023|-1|0|0",
+"Ukulele|11028905F0A80015|-1|0|0","Koto|13011006FFE83223|-1|0|0","Shamisen|53010007ECF77287|-1|0|0",
+"Harp|10019B00F0F80014|-1|0|0","Harmonica|23A1180564740107|-1|0|0","Music Box|19820F03FCB65225|-1|0|0",
+"Brass & Marimba|31231D4F36F60028|-1|0|0","Flute & Harpsichord|13018311FAE41004|203|51|0","Oboe & Vibraphone|31221605E0710F18|211|0|0",
+"Clarinet & Harp|10019B00F0F80014|204|0|0","Violin & Steel Drum|23808A00A5C7F0A7|201|0|0","Handsaw|50052006F16A1013|-1|0|0",
+"Synth Brass|21211701F2544848|-1|0|0","Metallic Synth|01010B0085F77100|-1|0|0","Sine Wave|21213F400F80FF08|-1|0|0",
+"Reverse|20A12000F02800F8|-1|0|0","Human Voice 1|E1231010775493F4|-1|0|0","Human Voice 2|E2211710F05400F4|-1|0|0",
+"Human Voice 3|21241B17F5663027|-1|0|0","Whisper|22212000FF4F0304|-1|0|0|8","Whistle|0624A047EE6FF808|-1|0|0|9",
+"Gurgle|F081400020480512|-1|0|0","Bubble|10011807F0A50005|-1|0|0","Raindrop|03013F07FFA8FF13|-1|0|0|6",
+"Popcorn|2121130550F5F8F8|-1|0|0","Drip|2021100544F5F8F8|-1|0|0","Dog Pianist|21241B17F5663027|200|51|0|8",
+"Duck|21210B0475F12407|-1|0|0","Baby Doll|38249103908311F3|-1|0|0","Telephone Bell|12011120F0A81114|83|51|0|7",
+"Emergency Alarm|21211D0782811007|84|51|0|4","Leaf Spring|50881203F1D44013|-1|0|0","Comet|22211120908311F3|-1|0|0|3",
+"Fireworks|0301000711410003|-1|0|0","Crystal|22211120908311F3|-1|0|0|2","Ghost|E2211700F05400F4|-1|0|0",
+"Hand Bell|0301100014F6F022|-1|0|0","Chimes|22211120908311F3|-1|0|0","Bell|E2210520908311F3|-1|0|0",
+"Steel Drum|23808A00A5C7F0A7|-1|0|0","Cowbell|15012606F5F41105|-1|0|0","Synth Tom 1|11011007FAF7F047|-1|0|0",
+"Synth Tom 2|10001007FAF75067|-1|0|0","Snare Drum|21830017FF8F0308|-1|0|0","Machine Gun|14010007F1F80117|-1|0|0|1",
+"Wave|22200207FF2100F3|-1|0|0"];
+
+function hexBytes(s){ const r=[]; for(let i=0;i<8;i++) r.push(parseInt(s.substr(2*i,2),16)); return r; }
+const rom = ROM_REGS.map((h,i)=>({n:ROM_NAMES[i], r:hexBytes(h)}));
+const bank = [];
+for(let i=0;i<200;i++){
+  if(i<FACTORY.length){
+    const f=FACTORY[i].split('|');
+    bank.push({n:f[0], r:hexBytes(f[1]), o:0, v:15, l:parseInt(f[2]), c:parseInt(f[3]), s:parseInt(f[4]), m:f.length>5?parseInt(f[5]):0});
+  } else if(i>100 && i<=115){
+    const k=(i-100)%15; bank.push({n:rom[k].n, r:rom[k].r.slice(), o:0, v:15, l:-1, c:0, s:0, m:0});
+  } else {
+    bank.push({n:i===100?"Tobe":"Liber", r:hexBytes("21212000F0F00007"), o:0, v:15, l:-1, c:0, s:0, m:0});
+  }
+}
+// vocile oferite in lista: cele 100 ale orgii
+const voiceList = []; for(let i=0;i<FACTORY.length;i++) voiceList.push(i);
+
+// ====== audio ======
+let ctx, node, dryGain, master, revConv, revGain, delay, delayFb, delayGain;
+let current=0, octave=0;
+const $=id=>document.getElementById(id);
+
+function buildGraph(){
+  master = ctx.createGain(); master.gain.value=1; master.connect(ctx.destination);
+  dryGain = ctx.createGain(); dryGain.connect(master);
+  node.connect(dryGain);
+  // reverb (impuls generat)
+  revConv = ctx.createConvolver(); revConv.buffer = makeImpulse(1.6, 2.2);
+  revGain = ctx.createGain(); revGain.gain.value=0;
+  node.connect(revConv); revConv.connect(revGain); revGain.connect(master);
+  // delay
+  delay = ctx.createDelay(1.0); delay.delayTime.value=0.28;
+  delayFb = ctx.createGain(); delayFb.gain.value=0.34;
+  delayGain = ctx.createGain(); delayGain.gain.value=0;
+  node.connect(delay); delay.connect(delayFb); delayFb.connect(delay);
+  delay.connect(delayGain); delayGain.connect(master);
+  // sonda de nivel (diagnostic)
+  const an=ctx.createAnalyser(); an.fftSize=2048; master.connect(an);
+  window.__level=()=>{ const a=new Float32Array(an.fftSize); an.getFloatTimeDomainData(a); let s=0; for(const x of a) s+=x*x; return Math.sqrt(s/a.length); };
+}
+function makeImpulse(seconds, decay){
+  const len=ctx.sampleRate*seconds; const b=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay); }
+  return b;
+}
+
+async function startAudio(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  await ctx.audioWorklet.addModule('worklet.js');
+  node = new AudioWorkletNode(ctx,'pss270',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],
+          processorOptions:{bank:bank, rom:rom}});
+  buildGraph();
+  node.port.postMessage({t:'sel', i:current});
+  node.port.postMessage({t:'p', sym:true, vol:0.7, lofi:true, knock:true});
+  window.__node=node;
+  initMidi();
+  $('start').style.display='none';
+  if(ctx.state==='suspended') await ctx.resume();
+}
+
+// ====== selectie voce ======
+function selectVoice(i){
+  current=i; if(node) node.port.postMessage({t:'sel', i});
+  $('ledNum').textContent=String(i).padStart(2,'0');
+  $('ledName').textContent=bank[i].n;
+  document.querySelectorAll('.vrow').forEach(r=>r.classList.toggle('sel', +r.dataset.i===i));
+}
+function buildPicker(){
+  const p=$('picker'); p.innerHTML='';
+  voiceList.forEach(i=>{
+    const row=document.createElement('div'); row.className='vrow'; row.dataset.i=i;
+    row.innerHTML='<span class="vn">'+String(i).padStart(2,'0')+'</span><span>'+bank[i].n+'</span>';
+    row.addEventListener('click',()=>{ selectVoice(i); });
+    p.appendChild(row);
+  });
+}
+$('list').addEventListener('click',()=>{ const p=$('picker'); p.classList.toggle('open'); $('list').classList.toggle('on');
+  if(p.classList.contains('open')){ const sel=p.querySelector('.vrow.sel'); if(sel) sel.scrollIntoView({block:'center'});} });
+$('led').addEventListener('click',()=>$('list').click());
+$('prev').addEventListener('click',()=>selectVoice((current+voiceList.length-1)%voiceList.length));
+$('next').addEventListener('click',()=>selectVoice((current+1)%voiceList.length));
+
+// ====== comenzi ======
+function toggle(btn, send){ btn.addEventListener('click',()=>{ const on=!btn.classList.contains('on'); btn.classList.toggle('on',on); send(on); }); }
+toggle($('sym'), on=>node&&node.port.postMessage({t:'p', sym:on}));
+$('sym').classList.add('on');
+toggle($('sus'), on=>node&&node.port.postMessage({t:'p', sustain:on}));
+let revAmt=0.33, dlyAmt=0.30, revOn=false, dlyOn=false;
+function applyRev(){ if(revGain) revGain.gain.value = revOn?revAmt:0; }
+function applyDly(){ if(delayGain) delayGain.gain.value = dlyOn?dlyAmt:0; }
+$('rev').addEventListener('click',()=>{ revOn=!revOn; $('rev').classList.toggle('on',revOn); applyRev(); });
+$('dly').addEventListener('click',()=>{ dlyOn=!dlyOn; $('dly').classList.toggle('on',dlyOn); applyDly(); });
+$('revAmt').addEventListener('input',e=>{ revAmt=+e.target.value/100; revOn=true; $('rev').classList.add('on'); applyRev(); });
+$('dlyAmt').addEventListener('input',e=>{ dlyAmt=+e.target.value/100; dlyOn=true; $('dly').classList.add('on'); applyDly(); });
+$('octdn').addEventListener('click',()=>{ octave=Math.max(-3,octave-1); renderKeys(); });
+$('octup').addEventListener('click',()=>{ octave=Math.min(3,octave+1); renderKeys(); });
+let transpose=0;
+function setTranspose(v){ transpose=Math.max(-12,Math.min(12,v)); $('trval').textContent=(transpose>0?'+':'')+transpose;
+  if(node) node.port.postMessage({t:'p', transpose}); }
+$('trdn').addEventListener('click',()=>setTranspose(transpose-1));
+$('trup').addEventListener('click',()=>setTranspose(transpose+1));
+$('vol').addEventListener('input',e=>node&&node.port.postMessage({t:'p', vol:(+e.target.value/100)}));
+
+// ritm + acompaniament
+const RHYTHM_NAMES=["8 Beat","16 Beat","Country","Samba","Bossa nova","Disco","12 Beat","Waltz","March","Swing"];
+const MODES=["Single","Multi","Full"];
+let rhythm=0, playing=false, accompOn=false, fingerMode=0;
+function setRhythm(i){ rhythm=(i+10)%10; $('rname').textContent=RHYTHM_NAMES[rhythm]; if(node) node.port.postMessage({t:'pat', i:rhythm}); }
+$('rprev').addEventListener('click',()=>setRhythm(rhythm-1));
+$('rnext').addEventListener('click',()=>setRhythm(rhythm+1));
+$('play').addEventListener('click',()=>{ playing=!playing; $('play').classList.toggle('on',playing);
+  $('play').textContent=playing?'■ Stop':'▶ Ritm'; if(node) node.port.postMessage({t:'play', v:playing}); });
+$('fill').addEventListener('click',()=>{ if(node) node.port.postMessage({t:'fill'}); });
+$('acomp').addEventListener('click',()=>{ accompOn=!accompOn; $('acomp').classList.toggle('on',accompOn);
+  if(node) node.port.postMessage({t:'accomp', v:accompOn}); });
+$('mode').addEventListener('click',()=>{ fingerMode=(fingerMode+1)%3; $('mode').textContent=MODES[fingerMode];
+  if(node) node.port.postMessage({t:'fingers', i:fingerMode}); });
+$('tempo').addEventListener('input',e=>{ $('tval').textContent=e.target.value; if(node) node.port.postMessage({t:'p', tempo:+e.target.value}); });
+$('acvol').addEventListener('input',e=>node&&node.port.postMessage({t:'p', accompvol:+e.target.value/100}));
+$('drvol').addEventListener('input',e=>node&&node.port.postMessage({t:'p', drumvol:+e.target.value/100}));
+
+// ====== claviatura ======
+const WHITE=[0,2,4,5,7,9,11], BLACKAT={0:1,1:3,3:6,4:8,5:10}; // pozitia clapei negre relativ la indicele alb din octava
+const SPLIT=60; // do4: sub el = zona de acord (stanga)
+let baseMidi=48;
+const NUMWHITE=21; // 3 octave
+function renderKeys(){
+  baseMidi=48+octave*12;
+  const kb=$('kb'); kb.innerHTML='';
+  for(let w=0; w<NUMWHITE; w++){
+    const oct=Math.floor(w/7), idx=w%7;
+    const midi=baseMidi+oct*12+WHITE[idx];
+    const k=document.createElement('div'); k.className='wk'+(midi<SPLIT?' chordzone':''); k.dataset.midi=midi;
+    if(idx===0) k.innerHTML='<span class="lbl">C'+(Math.floor(midi/12)-1)+'</span>';
+    kb.appendChild(k);
+  }
+  requestAnimationFrame(()=>{
+    const wWidth=kb.clientWidth/NUMWHITE;
+    for(let w=0; w<NUMWHITE; w++){
+      const idx=w%7, oct=Math.floor(w/7);
+      if(BLACKAT[idx]!==undefined && w<NUMWHITE-1){
+        const midi=baseMidi+oct*12+BLACKAT[idx];
+        const b=document.createElement('div'); b.className='bk'+(midi<SPLIT?' chordzone':''); b.dataset.midi=midi;
+        b.style.left=((w+1)*wWidth - wWidth*0.5*0.78)+'px'; b.style.width=(wWidth*0.78)+'px';
+        kb.appendChild(b);
+      }
+    }
+  });
+}
+// atingere multi-deget
+const active=new Map(); // pointerId -> {el, midi}
+function keyAt(x,y){
+  const el=document.elementFromPoint(x,y);
+  if(el&&(el.classList.contains('wk')||el.classList.contains('bk'))) return el;
+  return null;
+}
+function press(el){ if(!el||!node) return; const midi=+el.dataset.midi; el.classList.add('dn');
+  node.port.postMessage({t:'on', note:midi, vel:100}); return midi; }
+function release(el){ if(!el||!node) return; el.classList.remove('dn');
+  node.port.postMessage({t:'off', note:+el.dataset.midi}); }
+const kb=$('kb');
+kb.addEventListener('pointerdown',e=>{ e.preventDefault(); const el=keyAt(e.clientX,e.clientY);
+  if(el){ press(el); active.set(e.pointerId,el); kb.setPointerCapture(e.pointerId);} });
+kb.addEventListener('pointermove',e=>{ if(!active.has(e.pointerId))return; const el=keyAt(e.clientX,e.clientY);
+  const prev=active.get(e.pointerId); if(el!==prev){ release(prev); if(el){press(el); active.set(e.pointerId,el);} else active.set(e.pointerId,null);} });
+function up(e){ if(active.has(e.pointerId)){ release(active.get(e.pointerId)); active.delete(e.pointerId);} }
+kb.addEventListener('pointerup',up); kb.addEventListener('pointercancel',up);
+
+// ====== Web MIDI ======
+let midiReady=false;
+async function initMidi(){
+  if(!navigator.requestMIDIAccess){ $('midi').textContent='fără MIDI'; return; }
+  try{
+    const access=await navigator.requestMIDIAccess({sysex:false});
+    const attach=()=>{ let c=0; access.inputs.forEach(i=>{ i.onmidimessage=onMidi; c++; });
+      $('midi').textContent = c? ('MIDI·'+c) : 'MIDI'; $('midi').classList.toggle('on', c>0); };
+    attach(); access.onstatechange=attach; midiReady=true;
+  }catch(e){ $('midi').textContent='MIDI ✗'; }
+}
+function onMidi(ev){
+  if(!node) return;
+  const d=ev.data, cmd=d[0]&0xf0, a=d[1], b=d[2];
+  if(cmd===0x90 && b>0){ node.port.postMessage({t:'on', note:a, vel:b}); flashKey(a,true); }
+  else if(cmd===0x80 || (cmd===0x90 && b===0)){ node.port.postMessage({t:'off', note:a}); flashKey(a,false); }
+  else if(cmd===0xB0){ if(a===64) node.port.postMessage({t:'ped', v:b>=64}); else if(a===123||a===120) node.port.postMessage({t:'alloff'}); }
+  else if(cmd===0xC0){ if(a<voiceList.length) selectVoice(a); }
+}
+function flashKey(midi,on){ const el=document.querySelector('.wk[data-midi="'+midi+'"],.bk[data-midi="'+midi+'"]'); if(el) el.classList.toggle('dn',on); }
+$('midi').addEventListener('click',initMidi);
+
+// ====== init ======
+buildPicker(); selectVoice(0); renderKeys();
+window.addEventListener('resize',renderKeys);
+$('go').addEventListener('click',startAudio);
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
